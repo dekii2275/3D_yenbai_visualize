@@ -25,32 +25,58 @@ window.createTerrainRenderer = function (canvas, terrain, world, onChange, layer
       texCoord=uv; shade=light; vKind=kind; vY=position.y; vDepth=depth;
     }`));
   gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
-    uniform sampler2D imagery; uniform vec3 fogColor; uniform float fogAmount;
+    #endif
+    uniform sampler2D imagery; uniform sampler2D maskTex; uniform vec3 fogColor; uniform float fogAmount;
+    uniform vec2 gridN; uniform vec2 maskSize; uniform float maskPad; uniform vec3 levels;
     varying vec2 texCoord; varying float shade; varying float vKind; varying float vY; varying float vDepth;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    vec4 mask(vec2 uv){return texture2D(maskTex,(uv*gridN+maskPad+0.5)/maskSize);}
     void main(){
-      if(vKind>2.5){ // soft drop shadow under the board
-        float a=smoothstep(1.0,0.35,length(texCoord))*0.55;
-        gl_FragColor=vec4(0.0,0.0,0.0,a); return;
-      }
       vec3 c;
+      if(vKind>2.5 && vKind<3.5){ // bóng đổ mềm dưới bệ
+        float a=mask(texCoord).b; gl_FragColor=vec4(0.0,0.0,0.0,a*a*0.62); return;
+      }
       if(vKind<0.5){
+        if(mask(texCoord).r<levels.x-0.004) discard;           // cắt mép bề mặt theo đường viền mượt
         c=texture2D(imagery,texCoord).rgb*shade;
       } else if(vKind<1.5){
-        // soil wall: horizontal strata, darker with depth, dark topsoil + grass lip near the surface
-        float fromTop=texCoord.x-vY;
-        float b=fract(vY*70.0+0.15*sin(vY*900.0));
-        vec3 s=mix(vec3(.55,.40,.26),vec3(.44,.31,.20),smoothstep(.45,.55,b));
-        s=mix(s,vec3(.63,.50,.33),smoothstep(.80,.86,b)*(1.0-smoothstep(.93,.99,b))*.7);
-        s*=mix(.55,1.0,clamp((vY+.035)/.12,0.0,1.0));
-        s=mix(vec3(.24,.18,.12),s,smoothstep(.002,.006,fromTop));
-        s=mix(vec3(.22,.38,.20),s,smoothstep(.0,.0018,fromTop));
+        // vách đất: đất feralit đỏ vàng đặc trưng vùng đồi Yên Bái, phân lớp tự nhiên
+        float along=texCoord.y, d=texCoord.x-vY;               // d: độ sâu dưới mặt đất tại cột đó
+        float n1=noise(vec2(along*55.0,vY*40.0)), n2=noise(vec2(along*260.0,vY*260.0)), n3=noise(vec2(along*900.0,vY*900.0));
+        float wob=(noise(vec2(along*18.0,1.7))-.5)*.006;
+        vec3 humus=vec3(.20,.14,.09), laterite=vec3(.60,.30,.17), ochre=vec3(.74,.52,.29), clay=vec3(.66,.47,.30), rock=vec3(.42,.40,.37);
+        float base=-.035, zRock=base+.011+wob, zClay=base+.026+wob*1.5;
+        vec3 s=mix(laterite,ochre,smoothstep(.004,.030,d+wob));            // đỏ ở trên, vàng dần xuống dưới
+        s=mix(s,clay,smoothstep(zClay+.004,zClay-.002,vY)*.85);
+        float band=smoothstep(.45,.5,fract(vY*95.0+n1*1.3))*(1.0-smoothstep(.62,.68,fract(vY*95.0+n1*1.3)));
+        s*=1.0-band*.07;                                                    // vân lớp mảnh
+        s=mix(s,rock,smoothstep(zRock+.002,zRock-.001,vY));                 // nền đá phong hoá
+        float peb=smoothstep(.72,.80,n2)*smoothstep(zRock+.012,zRock,vY);  // sỏi cuội lẫn trong lớp dưới
+        s=mix(s,vec3(.78,.74,.66),peb*.75);
+        s*=.90+.16*n3;                                                      // hạt đất
+        s=mix(humus,s,smoothstep(.0016,.0052+wob*.25,d));                  // tầng mùn sẫm
+        s=mix(vec3(.30,.47,.22)*(.85+.3*n2),s,smoothstep(.0003,.0016,d)); // mép cỏ
+        s*=mix(.62,1.0,smoothstep(base,base+.05,vY));                      // tối dần xuống chân
         c=s*shade;
+      } else if(vKind<2.5){
+        // mặt bệ gỗ: vân gỗ sẫm, viền vát sáng ở mép
+        vec4 m=mask(texCoord); if(m.g<levels.y) discard; float rim=smoothstep(levels.y+.10,levels.y+.015,m.g);
+        float grain=noise(vec2(texCoord.x*900.0,texCoord.y*45.0+noise(texCoord*30.0)*2.0));
+        vec3 wood=mix(vec3(.11,.075,.05),vec3(.17,.115,.075),grain);
+        c=mix(wood,vec3(.38,.29,.19),rim*.85)*shade;
       } else {
-        // base board: dark slate with a lighter bevel band near the edge (texCoord = distance to edge)
-        vec3 board=vec3(.115,.165,.145);
-        board=mix(vec3(.30,.36,.31),board,smoothstep(.0,.008,texCoord.x));
-        c=board*shade;
+        // cạnh bệ: gỗ sẫm, vân ngang, chỉ đồng mảnh ở mép trên
+        float t=(vY-(-.035-.018))/.018;
+        float grain=noise(vec2(texCoord.y*400.0,vY*2200.0));
+        vec3 wood=mix(vec3(.085,.058,.04),vec3(.135,.092,.06),grain);
+        wood=mix(wood,vec3(.62,.48,.26),smoothstep(.86,.92,t)*(1.0-smoothstep(.95,.99,t)));
+        c=wood*shade*mix(.75,1.0,t);
       }
       float f=clamp((0.15-vDepth)/0.8,0.0,1.0)*fogAmount;
       c=mix(c,fogColor,f);
@@ -92,25 +118,78 @@ window.createTerrainRenderer = function (canvas, terrain, world, onChange, layer
     const v=(xx,yy)=>push(P(xx,yy),xx/(W-1),yy/(H-1),lighting(xx,yy),0);
     v(x,y);v(x+1,y);v(x,y+1);v(x+1,y);v(x+1,y+1);v(x,y+1);
   }
-  // 4) soil walls along the outline (kind 1). texCoord.x carries the surface height at that column.
-  const wall=(ax,ay,bx,by,l)=>{
-    const a=P(ax,ay), b=P(bx,by), ab=[a[0],BASE,a[2]], bb=[b[0],BASE,b[2]];
-    push(a,a[1],0,l,1);push(b,b[1],0,l,1);push(ab,a[1],0,l,1);
-    push(b,b[1],0,l,1);push(bb,b[1],0,l,1);push(ab,a[1],0,l,1);
-  };
-  for(let y=0;y<H-1;y++) for(let x=0;x<W-1;x++){
-    if(!cellValid(x,y)) continue;
-    if(!cellValid(x,y-1)) wall(x,y,x+1,y,.80);        // north face
-    if(!cellValid(x,y+1)) wall(x,y+1,x+1,y+1,.86);    // south face
-    if(!cellValid(x-1,y)) wall(x,y,x,y+1,.82);        // west face
-    if(!cellValid(x+1,y)) wall(x+1,y,x+1,y+1,.84);    // east face
+  // 4) đế sa bàn: viền mượt (marching squares trên mặt nạ đã làm mờ) + vách đất + bệ gỗ + bóng đổ
+  const PAD=12, MW=W+2*PAD, MH=H+2*PAD, LA=.6, LB=.22, PLATE_T=.018;
+  function blurF(src,r,passes){let a=src;for(let k=0;k<passes;k++){const t=new Float32Array(MW*MH),o=new Float32Array(MW*MH);
+      for(let y=0;y<MH;y++){let acc=0;for(let x=-r;x<=r;x++)acc+=a[y*MW+Math.min(MW-1,Math.max(0,x))];
+        for(let x=0;x<MW;x++){t[y*MW+x]=acc/(2*r+1);acc+=a[y*MW+Math.min(MW-1,x+r+1)]-a[y*MW+Math.max(0,x-r)];}}
+      for(let x=0;x<MW;x++){let acc=0;for(let y=-r;y<=r;y++)acc+=t[Math.min(MH-1,Math.max(0,y))*MW+x];
+        for(let y=0;y<MH;y++){o[y*MW+x]=acc/(2*r+1);acc+=t[Math.min(MH-1,y+r+1)*MW+x]-t[Math.max(0,y-r)*MW+x];}}
+      a=o;}return a;}
+  const raw=new Float32Array(MW*MH);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(cellValid(Math.min(x,W-2),Math.min(y,H-2))||valid(x,y)&&cellValid(Math.max(0,x-1),Math.max(0,y-1)))raw[(y+PAD)*MW+x+PAD]=1;
+  const FA=blurF(raw,2,3);
+  const binA=FA.map(v=>v>=LA?1:0), FB=blurF(binA,3,3);
+  const binB=FB.map(v=>v>=LB?1:0), FC=blurF(binB,4,3);
+  const sampleF=(F,x,y)=>{x=Math.max(0,Math.min(MW-1.001,x));y=Math.max(0,Math.min(MH-1.001,y));const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j;
+    return F[j*MW+i]*(1-fx)*(1-fy)+F[j*MW+i+1]*fx*(1-fy)+F[(j+1)*MW+i]*(1-fx)*fy+F[(j+1)*MW+i+1]*fx*fy;};
+  // marching squares → các vòng khép kín (toạ độ lưới mặt nạ)
+  function contours(F,L){
+    const pts=new Map(), adj=new Map(), link=(a,b)=>{(adj.get(a)||adj.set(a,[]).get(a)).push(b);(adj.get(b)||adj.set(b,[]).get(b)).push(a);};
+    const ep=(id,x0,y0,x1,y1)=>{if(!pts.has(id)){const v0=F[y0*MW+x0],v1=F[y1*MW+x1],t=(L-v0)/(v1-v0);pts.set(id,[x0+(x1-x0)*t,y0+(y1-y0)*t]);}return id;};
+    for(let j=0;j<MH-1;j++)for(let i=0;i<MW-1;i++){
+      const a=F[j*MW+i]>=L,b=F[j*MW+i+1]>=L,c=F[(j+1)*MW+i+1]>=L,d=F[(j+1)*MW+i]>=L,k=a|b<<1|c<<2|d<<3;if(k===0||k===15)continue;
+      const T=()=>ep('h'+i+','+j,i,j,i+1,j),R=()=>ep('v'+(i+1)+','+j,i+1,j,i+1,j+1),B=()=>ep('h'+i+','+(j+1),i,j+1,i+1,j+1),Lf=()=>ep('v'+i+','+j,i,j,i,j+1);
+      switch(k){case 1:case 14:link(Lf(),T());break;case 2:case 13:link(T(),R());break;case 3:case 12:link(Lf(),R());break;
+        case 4:case 11:link(R(),B());break;case 6:case 9:link(T(),B());break;case 7:case 8:link(Lf(),B());break;
+        case 5:link(Lf(),T());link(R(),B());break;case 10:link(T(),R());link(Lf(),B());break;}
+    }
+    const seen=new Set(), loops=[];
+    for(const start of adj.keys()){if(seen.has(start))continue;const loop=[];let prev=null,cur=start;
+      while(cur!=null&&!seen.has(cur)){seen.add(cur);loop.push(pts.get(cur));const nb=adj.get(cur);const nx=nb.find(n=>n!==prev&&!seen.has(n));prev=cur;cur=nx;}
+      if(loop.length>8)loops.push(loop);}
+    // làm mượt nhẹ (Laplacian) để mất hẳn vết răng cưa
+    return loops.map(l=>{let a=l;for(let k=0;k<3;k++)a=a.map((p,i)=>{const q=a[(i-1+a.length)%a.length],r=a[(i+1)%a.length];return [p[0]*.5+(q[0]+r[0])*.25,p[1]*.5+(q[1]+r[1])*.25];});return a;});
   }
+  // trường độ cao đã lấp chỗ trống, nội suy song tuyến tại toạ độ lưới thực
+  const HF=hs.map(r=>r.slice());
+  for(let it=0;it<8;it++)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(HF[y][x]==null){let s2=0,n=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const v=HF[y+dy]?.[x+dx];if(v!=null){s2+=v;n++;}}if(n)HF[y][x]=s2/n;}
+  const hAt=(x,y)=>{x=Math.max(0,Math.min(W-1.001,x));y=Math.max(0,Math.min(H-1.001,y));const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,g=(a,b)=>HF[b][a]??terrain.minHeight;
+    return g(i,j)*(1-fx)*(1-fy)+g(i+1,j)*fx*(1-fy)+g(i,j+1)*(1-fx)*fy+g(i+1,j+1)*fx*fy;};
+  const WP=(x,y,yy)=>{const p=world(gx(x),gy(y),terrain.minHeight);return [p[0],yy,p[2]];};
+  const LIGHT_XZ=(()=>{const v=[-.62,-.50],l=Math.hypot(...v);return v.map(a=>a/l);})();
+  function ring(loops,F,topFn,bottom,kind){
+    for(const l of loops){let along=0;
+      for(let i=0;i<l.length;i++){
+        const a=l[i],b=l[(i+1)%l.length],ax=a[0]-PAD,ay=a[1]-PAD,bx=b[0]-PAD,by=b[1]-PAD;
+        let nx=(by-ay),nz=-(bx-ax);const ln=Math.hypot(nx,nz)||1;nx/=ln;nz/=ln;
+        const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(sampleF(F,mx+nx*.6,my+nz*.6)>sampleF(F,mx-nx*.6,my-nz*.6)){nx=-nx;nz=-nz;}
+        let wx=nx/(W-1),wz=nz*ZS/(H-1);const wl=Math.hypot(wx,wz);wx/=wl;wz/=wl;
+        const l2=.50+.55*Math.max(0,wx*LIGHT_XZ[0]+wz*LIGHT_XZ[1])+.12*Math.max(0,-wx*LIGHT_XZ[0]-wz*LIGHT_XZ[1])*0;
+        const ta=topFn(ax,ay),tb=topFn(bx,by),A=WP(ax,ay,ta),Bp=WP(bx,by,tb),A0=WP(ax,ay,bottom),B0=WP(bx,by,bottom);
+        const seg=Math.hypot(Bp[0]-A[0],Bp[2]-A[2]),u0=along,u1=along+seg;along=u1;
+        push(A,ta,u0,l2,kind);push(Bp,tb,u1,l2,kind);push(A0,ta,u0,l2,kind);
+        push(Bp,tb,u1,l2,kind);push(B0,tb,u1,l2,kind);push(A0,ta,u0,l2,kind);
+      }
+    }
+  }
+  const surfY=(x,y)=>Math.max(0,hAt(x,y)-terrain.minHeight)*EXAG+.0004;
+  // bóng đổ (vẽ trước để nằm dưới cùng), mặt bệ, cạnh bệ, vách đất
+  const quad=(y,kind,l)=>{const g0=-PAD,g1x=W-1+PAD,g1y=H-1+PAD,c=[[g0,g0],[g1x,g0],[g1x,g1y],[g0,g0],[g1x,g1y],[g0,g1y]];
+    for(const [x,yy] of c)push(WP(x,yy,y),x/(W-1),yy/(H-1),l,kind);};
+  quad(BASE-PLATE_T-.0015,3,1);
+  quad(BASE,2,1);
+  ring(contours(FB,LB),FB,()=>BASE,BASE-PLATE_T,4);
+  ring(contours(FA,LA),FA,surfY,BASE,1);
+  const maskBytes=new Uint8Array(MW*MH*4);for(let k=0;k<MW*MH;k++){maskBytes[k*4]=Math.round(FA[k]*255);maskBytes[k*4+1]=Math.round(FB[k]*255);maskBytes[k*4+2]=Math.round(FC[k]*255);maskBytes[k*4+3]=255;}
   const vertexCount=data.length/7;
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
   gl.useProgram(program);
   for(const [name,size,offset] of [['position',3,0],['uv',2,12],['light',1,20],['kind',1,24]]) {const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,28,offset);}
-  const U={};for(const n of ['angle','tilt','resolution','pan','scale','imagery','fogColor','fogAmount']) U[n]=gl.getUniformLocation(program,n);
+  const U={};for(const n of ['angle','tilt','resolution','pan','scale','imagery','fogColor','fogAmount','maskTex','gridN','maskSize','maskPad','levels']) U[n]=gl.getUniformLocation(program,n);
 
+  const maskTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskTexture);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,MW,MH,0,gl.RGBA,gl.UNSIGNED_BYTE,maskBytes);gl.activeTexture(gl.TEXTURE0);
   // ---- surface texture: base (satellite or elevation palette) + rivers painted on top ----
   function makeTexture() {
     const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -200,10 +279,17 @@ window.createTerrainRenderer = function (canvas, terrain, world, onChange, layer
   }
   try{compose();}catch(e){console.error(e);}
   img.onload=()=>{ready=true;try {compose();status.textContent='Ảnh vệ tinh trực tuyến · Esri';onChange();} catch(e){ready=false;compose();status.textContent='Không thể sử dụng ảnh; đang dùng bản đồ địa hình.';console.error(e);}};
-  img.onerror=()=>{failed=true;status.textContent='Không tải được ảnh vệ tinh — đang hiển thị nền độ cao.';onChange();};
+  // Lỗi hoặc chờ quá lâu: báo rõ đang dùng nền độ cao và cho phép tải lại ảnh.
+  const offerRetry=msg=>{status.innerHTML=msg+' <button type="button" class="retry">Thử lại</button>';status.querySelector('.retry').onclick=()=>loadImagery();};
+  img.onerror=()=>{failed=true;offerRetry('Không tải được ảnh vệ tinh — đang hiển thị nền độ cao.');onChange();};
   const params=new URLSearchParams({bbox:[terrain.west,terrain.south,terrain.east,terrain.north].join(','),bboxSR:'4326',imageSR:'4326',size:'4096,'+Math.round(4096*(terrain.north-terrain.south)/(terrain.east-terrain.west)),format:'jpg',f:'image'});
-  setTimeout(()=>{if(!ready&&!failed) status.textContent='Đang chờ ảnh vệ tinh; kiểm tra Internet nếu tải quá lâu.';},15000);
-  img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?'+params;
+  let waitTimer=0, attempt=0;
+  function loadImagery(){
+    failed=false;clearTimeout(waitTimer);status.textContent='Đang tải ảnh vệ tinh… (tạm hiển thị nền độ cao)';
+    waitTimer=setTimeout(()=>{if(!ready&&!failed) offerRetry('Ảnh vệ tinh tải chậm — đang hiển thị nền độ cao. Kiểm tra Internet.');},20000);
+    img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?'+params+(attempt++?'&_r='+attempt:'');
+  }
+  loadImagery();
 
   return {
     slopeAt, SLOPE_CLASSES, GEO_COLORS,
@@ -213,7 +299,8 @@ window.createTerrainRenderer = function (canvas, terrain, world, onChange, layer
       if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
       gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskTexture);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.uniform1i(U.maskTex,1);gl.uniform2f(U.gridN,W-1,H-1);gl.uniform2f(U.maskSize,MW,MH);gl.uniform1f(U.maskPad,PAD);gl.uniform3f(U.levels,LA,LB,0);
       gl.uniform2f(U.pan,panX,panY);gl.uniform1i(U.imagery,0);gl.uniform1f(U.angle,angle);gl.uniform1f(U.tilt,tilt);
       gl.uniform1f(U.scale,scale);gl.uniform2f(U.resolution,w,h);
       gl.uniform3f(U.fogColor,.075,.145,.12);gl.uniform1f(U.fogAmount,.42);
