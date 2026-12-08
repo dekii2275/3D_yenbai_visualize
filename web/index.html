@@ -1,52 +1,318 @@
 <!doctype html>
 <html lang="vi">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101d1a"><title>Yên Bái · Bản đồ địa hình</title>
-  <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<header class="topbar">
-  <div class="top-row"><div class="brand-mark">YB<span>↗</span></div><div class="brand"><strong>YÊN BÁI</strong><small>LANDSLIDE OBSERVATORY</small></div><div class="top-separator"></div><div class="top-title">Bản đồ địa hình &amp; trượt lở</div>
-    <div class="stats"><div><strong id="total">—</strong><span>VỊ TRÍ DỮ LIỆU</span></div><div><strong id="risk-total">—</strong><span>ĐIỂM NGUY CƠ</span></div><div><strong id="occurred-total">—</strong><span>ĐÃ XẢY RA</span></div></div>
-    <div class="toolbar">
-    <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="Tìm vị trí: tên điểm, địa danh, mã..." aria-label="Tìm vị trí"></div>
-    <select id="status" aria-label="Trạng thái"><option value="">Tất cả trạng thái</option><option value="Nguy cơ">Nguy cơ</option><option value="Đã xảy ra">Đã xảy ra</option></select>
-    <button id="reset-filter" class="text-button">Đặt lại ↺</button>
-    <div class="list-dropdown"><button id="list-toggle" class="list-toggle" aria-expanded="false" aria-controls="list-panel">DANH SÁCH VỊ TRÍ <span id="visible-count" class="count">—</span> <b>▾</b></button>
-      <div id="list-panel" class="list-panel" hidden><div id="point-list" class="point-list" aria-label="Danh sách vị trí trượt lở"></div></div></div>
-    </div>
-  </div>
-</header>
-<main>
-  <section class="map-area" aria-label="Bản đồ địa hình 3D">
-    <canvas id="terrain-gl" aria-hidden="true"></canvas>
-    <canvas id="map" aria-label="Mô hình địa hình 3D và các điểm trượt lở">Trình duyệt của bạn không hỗ trợ canvas.</canvas>
-    <div id="mode-legend" class="mode-legend" hidden></div><div id="tip" class="tip" hidden></div><div class="kbd-hint">Cuộn để thu phóng · bấm cờ để xem chi tiết · phím + / − / 0</div>
-    <div id="loading" class="loading">Đang tải dữ liệu địa hình...</div>
-    <div class="layer-controls" id="layer-panel" aria-label="Các lớp bản đồ">
-      <button class="panel-head" id="layer-toggle" aria-expanded="true">LỚP BẢN ĐỒ <b>▾</b></button>
-      <div class="panel-body">
-        <div class="group-label">NỀN</div>
-        <div class="seg" id="base-mode" role="radiogroup" aria-label="Nền bản đồ"><button data-mode="satellite" class="on" role="radio" aria-checked="true">Vệ tinh</button><button data-mode="elevation" role="radio" aria-checked="false">Độ cao</button><button data-mode="slope" role="radio" aria-checked="false">Độ dốc</button><button data-mode="geology" role="radio" aria-checked="false">Địa chất</button></div>
-        <small id="imagery-status" role="status">Đang tải ảnh vệ tinh…</small>
-        <div class="group-label">NGUY CƠ</div>
-        <label><input type="checkbox" id="layer-points" checked> Điểm trượt lở <em id="n-points">87</em></label>
-        <label><input type="checkbox" id="layer-yagi" checked> Vết trượt sau bão Yagi <em id="n-yagi">—</em></label>
-        <label><input type="checkbox" id="layer-faults"> Đứt gãy địa chất <em id="n-faults">—</em></label>
-        <div class="group-label">HIỆN TRẠNG</div>
-        <label><input type="checkbox" id="layer-buildings" checked> Nhà, công trình</label>
-        <label><input type="checkbox" id="layer-roads" checked> Đường bộ, đường sắt</label>
-        <label><input type="checkbox" id="layer-water" checked> Sông, mặt nước</label>
-        <label><input type="checkbox" id="layer-places" checked> Địa danh, cơ sở thiết yếu</label>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e5a3c" />
+    <title>Yên Bái · Không gian giám sát trượt lở</title>
+    <link rel="stylesheet" href="/style.css?v=10" />
+    <link rel="stylesheet" href="/brand.css?v=5" />
+    <link rel="icon" href="/assets/yen-bai-mark.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <svg class="brand-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-map" viewBox="0 0 24 24">
+        <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Z M9 3v16 M15 5v16" />
+      </symbol>
+      <symbol id="icon-layers" viewBox="0 0 24 24">
+        <path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5" />
+      </symbol>
+      <symbol id="icon-pin" viewBox="0 0 24 24">
+        <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+        <circle cx="12" cy="10" r="2.5" />
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m16 16 5 5" />
+      </symbol>
+      <symbol id="icon-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" /></symbol>
+      <symbol id="icon-chart" viewBox="0 0 24 24">
+        <path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2" />
+      </symbol>
+      <symbol id="icon-mountain" viewBox="0 0 24 24">
+        <path d="m2 20 7-13 4 7 3-11 7 17H2Z M6 13l3 2 3-3 M14 10l3 2 2-1" />
+      </symbol>
+      <symbol id="icon-warning" viewBox="0 0 24 24">
+        <path d="m12 3 10 18H2L12 3Z M12 9v5 M12 17v.2" />
+      </symbol>
+      <symbol id="icon-satellite" viewBox="0 0 24 24">
+        <path
+          d="m9 9 6 6 M7 3l4 4-4 4-4-4 4-4Z M17 13l4 4-4 4-4-4 4-4Z M11 5l8 8 M5 11l8 8 M13 3l8 8 M3 13l8 8"
+        />
+      </symbol>
+      <symbol id="icon-slope" viewBox="0 0 24 24">
+        <path d="M3 19h18L17 5 3 19Z M10 19a7 7 0 0 0-2-5 M3 5h5 M5.5 2.5v5" />
+      </symbol>
+    </svg>
+    <header class="topbar">
+      <div class="top-row">
+        <div class="brand-mark">
+          <img src="/assets/yen-bai-mark.svg" alt="" width="58" height="44" />
+        </div>
+        <div class="brand"><strong>YÊN BÁI</strong><small>GIÁM SÁT TRƯỢT LỞ</small></div>
+        <span class="top-title" aria-current="page"
+          ><svg class="ui-icon" aria-hidden="true"><use href="#icon-map" /></svg>Bản đồ</span
+        >
+        <div class="stats">
+          <div><strong id="total">—</strong><span>VỊ TRÍ DỮ LIỆU</span></div>
+          <div><strong id="risk-total">—</strong><span>ĐIỂM NGUY CƠ</span></div>
+          <div><strong id="occurred-total">—</strong><span>ĐÃ XẢY RA</span></div>
+        </div>
       </div>
-    </div>
-    <div class="map-controls"><span id="zoom-level" aria-label="Mức thu phóng">1.0×</span><button id="zoom-in" title="Phóng to" aria-label="Phóng to">+</button><button id="zoom-out" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button id="reset-view" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn">⌂</button></div>
-    <div class="map-bottom"><div class="legend"><div class="legend-items" id="legend-items"><span><i class="flag" style="--c:#4cb87a"></i>Bình thường <b id="lv-binh_thuong">0</b></span><span><i class="flag" style="--c:#e9c53f"></i>Theo dõi <b id="lv-theo_doi">0</b></span><span><i class="flag" style="--c:#f0883a"></i>Cảnh báo <b id="lv-canh_bao">0</b></span><span><i class="flag" style="--c:#e2453a"></i>Nguy cơ cao <b id="lv-nguy_co_cao">0</b></span><span class="sep"></span><span><i class="ring"></i>Vùng 100 m</span><span><i class="house"></i>Nhà trong vùng</span><span id="lg-yagi"><i class="scar"></i>Vết trượt Yagi 9/2024</span><span id="lg-fault" hidden><i class="fault"></i>Đứt gãy</span><span id="lg-poi"><i class="poi" style="--c:#e2574c">+</i>Y tế <i class="poi" style="--c:#4b8fe0">T</i>Giáo dục <i class="poi" style="--c:#8a6ae0">★</i>Cơ quan</span></div></div></div>
-    <div class="scale-label" id="scale-label">ĐỘ CAO ĐỊA HÌNH <span id="elevation-min">—</span><i></i><span id="elevation-max">—</span></div><div class="map-note">Ảnh: Esri, Vantor, Earthstar Geographics và cộng đồng GIS · Địa hình được phóng đại</div>
-  </section>
-  <aside id="details" class="details" aria-live="polite"><div class="detail-top"><span>THÔNG TIN VỊ TRÍ</span><button id="close-details" aria-label="Đóng">×</button></div><div id="detail-content"></div></aside>
-</main>
-<script src="/terrain-gl.js" defer></script>
-<script src="/app.js" defer></script>
-</body></html>
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span
+            ><svg class="ui-icon" aria-hidden="true"><use href="#icon-search" /></svg></span
+          ><input
+            id="search"
+            type="search"
+            placeholder="Tìm vị trí: tên điểm, địa danh, mã..."
+            aria-label="Tìm vị trí"
+          />
+        </div>
+        <select id="status" aria-label="Trạng thái">
+          <option value="">Tất cả trạng thái</option>
+          <option value="Nguy cơ">Nguy cơ</option>
+          <option value="Đã xảy ra">Đã xảy ra</option>
+        </select>
+        <div class="filter-dropdown">
+          <button
+            id="filter-toggle"
+            class="list-toggle"
+            aria-expanded="false"
+            aria-controls="filter-panel"
+          >
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-filter" /></svg>Bộ lọc
+            <span id="filter-count" class="count" hidden>0</span> <b>▾</b>
+          </button>
+          <div id="filter-panel" class="filter-panel" hidden>
+            <label
+              >Địa bàn (xã, phường cũ)<select id="f-area">
+                <option value="">Tất cả địa bàn</option>
+              </select></label
+            >
+            <label
+              >Mức ưu tiên kiểm tra<select id="f-level">
+                <option value="">Tất cả mức</option>
+                <option value="rat_cao">Rất cao</option>
+                <option value="cao">Cao</option>
+                <option value="trung_binh">Trung bình</option>
+                <option value="thap">Thấp</option>
+              </select></label
+            >
+            <label
+              >Độ tin cậy vị trí<select id="f-conf">
+                <option value="">Tất cả</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+              </select></label
+            >
+            <label class="chk"
+              ><input type="checkbox" id="f-houses" /> Có nhà, công trình trong 100 m</label
+            >
+            <label class="chk"
+              ><input type="checkbox" id="f-yagi" /> Có vết trượt Yagi trong 300 m</label
+            >
+            <label class="chk"
+              ><input type="checkbox" id="f-review" /> Cần rà soát (trùng vị trí)</label
+            >
+          </div>
+        </div>
+        <button id="reset-filter" class="text-button">↺ Đặt lại</button>
+        <span class="data-badge"><i></i> Dữ liệu khảo sát</span>
+        <div class="list-dropdown">
+          <button
+            id="list-toggle"
+            class="list-toggle"
+            aria-expanded="false"
+            aria-controls="list-panel"
+          >
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-pin" /></svg>Điểm khảo sát
+            <span id="visible-count" class="count">—</span> <b>▾</b>
+          </button>
+          <div id="list-panel" class="list-panel" hidden>
+            <div class="list-head">
+              <select id="sort" aria-label="Sắp xếp">
+                <option value="prio">Xếp theo mức ưu tiên</option>
+                <option value="name">Xếp theo tên</option>
+                <option value="code">Xếp theo mã vị trí</option></select
+              ><button
+                id="export-csv"
+                class="small-btn"
+                title="Tải danh sách đang lọc dưới dạng CSV (mở được bằng Excel)"
+              >
+                Xuất CSV ⤓
+              </button>
+            </div>
+            <div id="point-list" class="point-list" aria-label="Danh sách vị trí trượt lở"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="map-area" aria-label="Bản đồ địa hình 3D">
+        <div class="scene-heading">
+          <div class="eyebrow">KHÔNG GIAN ĐỊA HÌNH 3D</div>
+          <h1>Toàn cảnh Yên Bái<span> / 01</span></h1>
+          <p>Quan sát địa hình. Nhận diện vị trí cần kiểm tra.</p>
+        </div>
+        <canvas id="terrain-gl" aria-hidden="true"></canvas>
+        <canvas id="map" aria-label="Mô hình địa hình 3D và các điểm trượt lở"
+          >Trình duyệt của bạn không hỗ trợ canvas.</canvas
+        >
+        <div id="mode-legend" class="mode-legend" hidden></div>
+        <div id="tip" class="tip" hidden></div>
+        <div id="summary" class="summary">
+          <button class="panel-head" id="summary-toggle" aria-expanded="true">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-chart" /></svg>Tổng hợp địa bàn
+            <span id="sum-sub"></span><b>▾</b>
+          </button>
+          <div class="panel-body" id="summary-body"></div>
+        </div>
+        <div id="kbd-hint" class="kbd-hint" hidden>
+          Kéo chuột để xoay & nghiêng · chuột phải/Shift+kéo để di chuyển · cuộn để thu phóng · phím
+          ← → ↑ ↓ + − 0
+        </div>
+        <div id="loading" class="loading">Đang tải dữ liệu địa hình...</div>
+        <div class="layer-controls" id="layer-panel" aria-label="Các lớp bản đồ">
+          <button class="panel-head" id="layer-toggle" aria-expanded="true">
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-layers" /></svg> Lớp bản đồ
+            <b>▾</b>
+          </button>
+          <div class="panel-body">
+            <div class="group-label">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-mountain" /></svg>CHẾ ĐỘ HIỂN
+              THỊ
+            </div>
+            <div class="seg" id="base-mode" role="radiogroup" aria-label="Nền bản đồ">
+              <button data-mode="satellite" class="on" role="radio" aria-checked="true">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-satellite" /></svg>Vệ tinh</button
+              ><button data-mode="elevation" role="radio" aria-checked="false">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-mountain" /></svg>Độ cao</button
+              ><button data-mode="slope" role="radio" aria-checked="false">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-slope" /></svg>Độ dốc</button
+              ><button data-mode="geology" role="radio" aria-checked="false">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-layers" /></svg>Địa chất
+              </button>
+            </div>
+            <small id="imagery-status" role="status">Đang tải ảnh vệ tinh…</small>
+            <div class="group-label">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-warning" /></svg>NGUY CƠ
+            </div>
+            <label
+              ><input type="checkbox" id="layer-points" checked /> Điểm trượt lở
+              <em id="n-points">87</em></label
+            >
+            <label
+              ><input type="checkbox" id="layer-yagi" checked /> Vết trượt sau bão Yagi
+              <em id="n-yagi">—</em></label
+            >
+            <label
+              ><input type="checkbox" id="layer-faults" /> Đứt gãy địa chất
+              <em id="n-faults">—</em></label
+            >
+            <div class="group-label">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-map" /></svg>HIỆN TRẠNG
+            </div>
+            <label><input type="checkbox" id="layer-buildings" checked /> Nhà, công trình</label>
+            <label><input type="checkbox" id="layer-contours" /> Đồng mức địa hình · 10 m</label>
+            <label><input type="checkbox" id="layer-roads" checked /> Đường bộ, đường sắt</label>
+            <label><input type="checkbox" id="layer-water" checked /> Sông, mặt nước</label>
+            <label
+              ><input type="checkbox" id="layer-places" checked /> Địa danh, cơ sở thiết yếu</label
+            >
+            <small id="detail-status"
+              >Địa hình đầy đủ mẫu DEM gốc.<br />Chiều cao và mái nhà được dựng minh họa.</small
+            >
+          </div>
+        </div>
+        <div class="scene-caption">
+          <span class="scene-dot"></span><span id="scene-count" role="status">Đang tải vị trí…</span
+          ><span class="caption-sep">/</span><span>Kéo để xoay · Cuộn để thu phóng</span>
+        </div>
+        <div class="map-controls">
+          <span id="zoom-level" aria-label="Mức thu phóng">1.0×</span
+          ><button id="zoom-in" title="Phóng to" aria-label="Phóng to">+</button
+          ><button id="zoom-out" title="Thu nhỏ" aria-label="Thu nhỏ">−</button
+          ><button id="reset-view" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn">⌂</button
+          ><i class="mc-sep"></i
+          ><button id="rotate-left" title="Xoay trái (←)" aria-label="Xoay trái">⟲</button
+          ><button
+            id="compass"
+            title="Hướng Bắc — bấm để xoay về hướng Bắc"
+            aria-label="Xoay về hướng Bắc"
+          >
+            <span id="compass-needle"><b>N</b></span></button
+          ><button id="rotate-right" title="Xoay phải (→)" aria-label="Xoay phải">⟳</button
+          ><button id="tilt-up" title="Nhìn từ trên xuống (↑)" aria-label="Tăng góc nghiêng">
+            ⤒</button
+          ><span id="tilt-level" title="Góc nghiêng camera">48°</span
+          ><button id="tilt-down" title="Nhìn nghiêng ngang (↓)" aria-label="Giảm góc nghiêng">
+            ⤓</button
+          ><i class="mc-sep"></i
+          ><button
+            id="help"
+            title="Hướng dẫn điều khiển"
+            aria-label="Hướng dẫn điều khiển"
+            aria-expanded="false"
+            aria-controls="kbd-hint"
+          >
+            ?
+          </button>
+        </div>
+        <div class="map-bottom">
+          <div class="legend">
+            <div class="legend-items" id="legend-items">
+              <span
+                class="lg-title"
+                title="Điểm 0–100 tự tính từ số nhà trong 100 m, vết trượt Yagi trong 300 m, độ dốc, lịch sử trượt và khoảng cách tới đứt gãy. Dùng để sắp thứ tự đi kiểm tra, không phải cấp cảnh báo chính thức."
+                >ƯU TIÊN KIỂM TRA ⓘ</span
+              ><span><i class="flag" style="--c: #e2453a"></i>Rất cao <b id="lv-rat_cao">0</b></span
+              ><span><i class="flag" style="--c: #f0883a"></i>Cao <b id="lv-cao">0</b></span
+              ><span
+                ><i class="flag" style="--c: #e9c53f"></i>Trung bình
+                <b id="lv-trung_binh">0</b></span
+              ><span><i class="flag" style="--c: #4cb87a"></i>Thấp <b id="lv-thap">0</b></span
+              ><span class="sep"></span><span><i class="ring"></i>Vùng 100 m</span
+              ><span><i class="house"></i>Nhà trong vùng</span
+              ><span id="lg-yagi"><i class="scar"></i>Vết trượt Yagi 9/2024</span
+              ><span id="lg-fault" hidden><i class="fault"></i>Đứt gãy</span
+              ><span id="lg-poi"
+                ><i class="poi" style="--c: #e2574c">+</i>Y tế
+                <i class="poi" style="--c: #4b8fe0">T</i>Giáo dục
+                <i class="poi" style="--c: #8a6ae0">★</i>Cơ quan</span
+              >
+            </div>
+          </div>
+        </div>
+        <div class="scale-label" id="scale-label">
+          ĐỘ CAO ĐỊA HÌNH <span id="elevation-min">—</span><i></i><span id="elevation-max">—</span>
+        </div>
+        <div class="map-note">
+          Ảnh: Esri, Vantor, Earthstar Geographics và cộng đồng GIS · Địa hình được phóng đại
+        </div>
+      </section>
+      <aside id="details" class="details" aria-live="polite">
+        <div class="detail-top">
+          <span
+            ><svg class="ui-icon" aria-hidden="true"><use href="#icon-pin" /></svg>HỒ SƠ ĐIỂM KHẢO
+            SÁT</span
+          ><button id="close-details" aria-label="Đóng">×</button>
+        </div>
+        <div id="detail-content"></div>
+      </aside>
+    </main>
+    <dialog id="point-record" class="record-dialog" aria-labelledby="record-dialog-title">
+      <header class="record-top">
+        <h2 id="record-dialog-title">Hồ sơ khảo sát đầy đủ</h2>
+        <button id="print-record" class="small-btn">In phiếu</button>
+        <button id="close-record" aria-label="Đóng hồ sơ đầy đủ" autofocus>×</button>
+      </header>
+      <div id="record-content" class="record-body"></div>
+    </dialog>
+    <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
+    <script src="/building-mesh.js?v=6" defer></script>
+    <script src="/terrain-gl.js?v=7" defer></script>
+    <script src="/app.js?v=10" defer></script>
+  </body>
+</html>
