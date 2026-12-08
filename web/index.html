@@ -3,16 +3,56 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f1f6f4" />
+    <meta name="theme-color" content="#0e5a3c" />
     <title>Yên Bái · Không gian giám sát trượt lở</title>
     <link rel="stylesheet" href="/style.css?v=10" />
+    <link rel="stylesheet" href="/brand.css?v=2" />
+    <link rel="icon" href="/assets/yen-bai-mark.svg" type="image/svg+xml" />
   </head>
   <body>
+    <svg class="brand-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-map" viewBox="0 0 24 24">
+        <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Z M9 3v16 M15 5v16" />
+      </symbol>
+      <symbol id="icon-layers" viewBox="0 0 24 24">
+        <path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5" />
+      </symbol>
+      <symbol id="icon-pin" viewBox="0 0 24 24">
+        <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" />
+        <circle cx="12" cy="10" r="2.5" />
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m16 16 5 5" />
+      </symbol>
+      <symbol id="icon-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z" /></symbol>
+      <symbol id="icon-chart" viewBox="0 0 24 24">
+        <path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2" />
+      </symbol>
+      <symbol id="icon-mountain" viewBox="0 0 24 24">
+        <path d="m2 20 7-13 4 7 3-11 7 17H2Z M6 13l3 2 3-3 M14 10l3 2 2-1" />
+      </symbol>
+      <symbol id="icon-warning" viewBox="0 0 24 24">
+        <path d="m12 3 10 18H2L12 3Z M12 9v5 M12 17v.2" />
+      </symbol>
+      <symbol id="icon-satellite" viewBox="0 0 24 24">
+        <path
+          d="m9 9 6 6 M7 3l4 4-4 4-4-4 4-4Z M17 13l4 4-4 4-4-4 4-4Z M11 5l8 8 M5 11l8 8 M13 3l8 8 M3 13l8 8"
+        />
+      </symbol>
+      <symbol id="icon-slope" viewBox="0 0 24 24">
+        <path d="M3 19h18L17 5 3 19Z M10 19a7 7 0 0 0-2-5 M3 5h5 M5.5 2.5v5" />
+      </symbol>
+    </svg>
     <header class="topbar">
       <div class="top-row">
-        <div class="brand-mark">YB<span>↗</span></div>
+        <div class="brand-mark">
+          <img src="/assets/yen-bai-mark.svg" alt="" width="58" height="44" />
+        </div>
         <div class="brand"><strong>YÊN BÁI</strong><small>GIÁM SÁT TRƯỢT LỞ</small></div>
-        <span class="top-title" aria-current="page">Tổng quan</span>
+        <span class="top-title" aria-current="page"
+          ><svg class="ui-icon" aria-hidden="true"><use href="#icon-map" /></svg>Bản đồ</span
+        >
         <div class="stats">
           <div><strong id="total">—</strong><span>VỊ TRÍ DỮ LIỆU</span></div>
           <div><strong id="risk-total">—</strong><span>ĐIỂM NGUY CƠ</span></div>
@@ -21,7 +61,8 @@
       </div>
       <div class="toolbar">
         <div class="search-wrap">
-          <span>⌕</span
+          <span
+            ><svg class="ui-icon" aria-hidden="true"><use href="#icon-search" /></svg></span
           ><input
             id="search"
             type="search"
@@ -41,7 +82,8 @@
             aria-expanded="false"
             aria-controls="filter-panel"
           >
-            BỘ LỌC <span id="filter-count" class="count" hidden>0</span> <b>▾</b>
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-filter" /></svg>Bộ lọc
+            <span id="filter-count" class="count" hidden>0</span> <b>▾</b>
           </button>
           <div id="filter-panel" class="filter-panel" hidden>
             <label
@@ -85,7 +127,8 @@
             aria-expanded="false"
             aria-controls="list-panel"
           >
-            DANH SÁCH VỊ TRÍ <span id="visible-count" class="count">—</span> <b>▾</b>
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-pin" /></svg>Điểm khảo sát
+            <span id="visible-count" class="count">—</span> <b>▾</b>
           </button>
           <div id="list-panel" class="list-panel" hidden>
             <div class="list-head">
@@ -121,7 +164,8 @@
         <div id="tip" class="tip" hidden></div>
         <div id="summary" class="summary">
           <button class="panel-head" id="summary-toggle" aria-expanded="true">
-            Tổng hợp địa bàn <span id="sum-sub"></span><b>▾</b>
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-chart" /></svg>Tổng hợp địa bàn
+            <span id="sum-sub"></span><b>▾</b>
           </button>
           <div class="panel-body" id="summary-body"></div>
         </div>
@@ -132,19 +176,29 @@
         <div id="loading" class="loading">Đang tải dữ liệu địa hình...</div>
         <div class="layer-controls" id="layer-panel" aria-label="Các lớp bản đồ">
           <button class="panel-head" id="layer-toggle" aria-expanded="true">
-            <span class="panel-icon" aria-hidden="true">▱</span> Lớp bản đồ <b>▾</b>
+            <svg class="ui-icon" aria-hidden="true"><use href="#icon-layers" /></svg> Lớp bản đồ
+            <b>▾</b>
           </button>
           <div class="panel-body">
-            <div class="group-label">CHẾ ĐỘ HIỂN THỊ</div>
+            <div class="group-label">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-mountain" /></svg>CHẾ ĐỘ HIỂN
+              THỊ
+            </div>
             <div class="seg" id="base-mode" role="radiogroup" aria-label="Nền bản đồ">
               <button data-mode="satellite" class="on" role="radio" aria-checked="true">
-                Vệ tinh</button
-              ><button data-mode="elevation" role="radio" aria-checked="false">Độ cao</button
-              ><button data-mode="slope" role="radio" aria-checked="false">Độ dốc</button
-              ><button data-mode="geology" role="radio" aria-checked="false">Địa chất</button>
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-satellite" /></svg>Vệ tinh</button
+              ><button data-mode="elevation" role="radio" aria-checked="false">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-mountain" /></svg>Độ cao</button
+              ><button data-mode="slope" role="radio" aria-checked="false">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-slope" /></svg>Độ dốc</button
+              ><button data-mode="geology" role="radio" aria-checked="false">
+                <svg class="ui-icon" aria-hidden="true"><use href="#icon-layers" /></svg>Địa chất
+              </button>
             </div>
             <small id="imagery-status" role="status">Đang tải ảnh vệ tinh…</small>
-            <div class="group-label">NGUY CƠ</div>
+            <div class="group-label">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-warning" /></svg>NGUY CƠ
+            </div>
             <label
               ><input type="checkbox" id="layer-points" checked /> Điểm trượt lở
               <em id="n-points">87</em></label
@@ -157,7 +211,9 @@
               ><input type="checkbox" id="layer-faults" /> Đứt gãy địa chất
               <em id="n-faults">—</em></label
             >
-            <div class="group-label">HIỆN TRẠNG</div>
+            <div class="group-label">
+              <svg class="ui-icon" aria-hidden="true"><use href="#icon-map" /></svg>HIỆN TRẠNG
+            </div>
             <label><input type="checkbox" id="layer-buildings" checked /> Nhà, công trình</label>
             <label><input type="checkbox" id="layer-contours" /> Đồng mức địa hình · 10 m</label>
             <label><input type="checkbox" id="layer-roads" checked /> Đường bộ, đường sắt</label>
@@ -238,7 +294,10 @@
       </section>
       <aside id="details" class="details" aria-live="polite">
         <div class="detail-top">
-          <span>THÔNG TIN VỊ TRÍ</span><button id="close-details" aria-label="Đóng">×</button>
+          <span
+            ><svg class="ui-icon" aria-hidden="true"><use href="#icon-pin" /></svg>HỒ SƠ ĐIỂM KHẢO
+            SÁT</span
+          ><button id="close-details" aria-label="Đóng">×</button>
         </div>
         <div id="detail-content"></div>
       </aside>
