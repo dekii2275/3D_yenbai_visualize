@@ -513,17 +513,27 @@ function contextBlock(p) {
     `</div>`
   );
 }
-function row(name, value) {
+function row(name, value, wide = false) {
   return value === null || value === undefined || value === ''
     ? ''
-    : `<div class="detail-row"><span>${name}</span><strong>${escapeHTML(value)}</strong></div>`;
+    : `<div class="detail-row${wide ? ' detail-row-wide' : ''}"><span>${name}</span><strong>${escapeHTML(value)}</strong></div>`;
 }
-function priorityBlock(p) {
+function priorityBlock(p, compact = false) {
   const L = LEVELS[levelOf(p)];
+  const shortNames = ['Nhà / 100 m', 'Vết Yagi / 300 m', 'Độ dốc', 'Lịch sử trượt', 'Tới đứt gãy'];
   return (
     `<div class="prio"><div class="prio-head"><div class="prio-score" style="--c:${L.color}"><strong>${p.prio.score}</strong><span>/100</span></div><div><b style="color:color-mix(in srgb,${L.color} 65%,#203d47)">Ưu tiên ${escapeHTML(L.name.toLowerCase())}</b><small>Hạng ${p.prio.rank}/${points.length} trong toàn bộ dữ liệu</small></div></div>` +
-    `<ul class="prio-factors">${p.prio.factors.map((f) => `<li><span>${escapeHTML(f.k)}<small>${escapeHTML(f.t)}</small></span><i><em style="width:${f.max ? Math.round((f.v / f.max) * 100) : 0}%"></em></i><b>${Math.round(f.v)}/${f.max}</b></li>`).join('')}</ul>` +
-    `<p class="prio-note">Điểm tự tính để sắp thứ tự đi kiểm tra; không thay thế đánh giá của cơ quan chuyên môn.</p></div>`
+    `<ul class="prio-factors${compact ? ' prio-factors-compact' : ''}">${p.prio.factors
+      .map((f, i) =>
+        compact
+          ? `<li><span title="${escapeHTML(f.k)}">${escapeHTML(shortNames[i] || f.k)}</span><small>${escapeHTML(f.t)}</small><b title="Điểm đóng góp / điểm tối đa">${Math.round(f.v)}/${f.max}</b></li>`
+          : `<li><span>${escapeHTML(f.k)}<small>${escapeHTML(f.t)}</small></span><i><em style="width:${f.max ? Math.round((f.v / f.max) * 100) : 0}%"></em></i><b>${Math.round(f.v)}/${f.max}</b></li>`,
+      )
+      .join('')}</ul>` +
+    (compact
+      ? ''
+      : `<p class="prio-note">Điểm tự tính để sắp thứ tự đi kiểm tra; không thay thế đánh giá của cơ quan chuyên môn.</p>`) +
+    `</div>`
   );
 }
 function detailActions(p) {
@@ -535,18 +545,15 @@ function detailActions(p) {
     `<button data-act="share" title="Sao chép đường link mở thẳng điểm này">Chép link</button><button data-act="print" title="In hoặc lưu PDF phiếu thông tin điểm này">In phiếu</button></div>`
   );
 }
-function selectPoint(p, fly = true) {
-  selected = p;
-  if (fly) flyTo(p);
-  $('details').classList.add('open');
-  document.body.classList.add('detail-open');
-  if (p.ma_vi_tri && location.hash !== '#' + encodeURIComponent(p.ma_vi_tri))
-    history.replaceState(null, '', '#' + encodeURIComponent(p.ma_vi_tri));
-  $('detail-content').innerHTML =
-    `<div class="detail-kicker" style="color:color-mix(in srgb,${LEVELS[levelOf(p)].color} 65%,#203d47)">● ƯU TIÊN ${escapeHTML(LEVELS[levelOf(p)].name.toUpperCase())} · ${escapeHTML((p.trang_thai || 'Chưa rõ').toUpperCase())}</div><h3>${escapeHTML(label(p))}</h3>` +
-    detailActions(p) +
+function detailHeading(p) {
+  return `<div class="detail-kicker" style="color:color-mix(in srgb,${LEVELS[levelOf(p)].color} 65%,#203d47)">● ƯU TIÊN ${escapeHTML(LEVELS[levelOf(p)].name.toUpperCase())} · ${escapeHTML((p.trang_thai || 'Chưa rõ').toUpperCase())}</div><h3>${escapeHTML(label(p))}</h3>`;
+}
+function fullDetailBlock(p) {
+  return (
+    detailHeading(p) +
     priorityBlock(p) +
     contextBlock(p) +
+    `<div class="record-fields">` +
     row('MÃ VỊ TRÍ', p.ma_vi_tri) +
     row('ĐỊA DANH CŨ', p.xa_cu) +
     row('NHÓM VỊ TRÍ', p.nhom_vi_tri) +
@@ -559,9 +566,43 @@ function selectPoint(p, fly = true) {
     row('THỜI GIAN XẢY RA', p.thoi_gian_xay_ra) +
     row('KIỂU TRƯỢT', p.kieu_truot) +
     row('NGUY CƠ TRƯỢT TIẾP', p.nguy_co_truot_tiep) +
-    row('THIỆT HẠI', p.thiet_hai) +
-    row('MÔ TẢ', p.mo_ta) +
-    (p.co_cap_trung_can_ra_soat ? row('LƯU Ý', 'Có cặp trùng cần rà soát') : '');
+    row('THIỆT HẠI', p.thiet_hai, true) +
+    row('MÔ TẢ', p.mo_ta, true) +
+    (p.co_cap_trung_can_ra_soat ? row('LƯU Ý', 'Có cặp trùng cần rà soát', true) : '') +
+    `</div>`
+  );
+}
+function pointOverview(p) {
+  return (
+    detailHeading(p) +
+    detailActions(p) +
+    priorityBlock(p, true) +
+    `<div class="detail-meta">` +
+    row(
+      'MÃ VỊ TRÍ · TIN CẬY',
+      `${p.ma_vi_tri || 'Chưa rõ'} · ${p.do_tin_cay_vi_tri || 'Chưa rõ'}`,
+    ) +
+    row('ĐỊA BÀN CŨ', areaOf(p)) +
+    row('TỌA ĐỘ WGS84', `${(+p.lat_wgs84).toFixed(6)}, ${(+p.lon_wgs84).toFixed(6)}`, true) +
+    row('ĐỘ CAO', p.cao_do_m != null ? `${p.cao_do_m} m` : 'Chưa có dữ liệu') +
+    row('MƯA TB NĂM', p.mua_tb_nam_mm != null ? `${p.mua_tb_nam_mm} mm` : 'Chưa có dữ liệu') +
+    row(
+      'TỚI VẾT YAGI GẦN NHẤT',
+      p.yagiNearest != null ? `${Math.round(p.yagiNearest)} m` : 'Chưa có dữ liệu',
+    ) +
+    row('CƠ SỞ TRONG 500 M', `${(p.poisNear || []).length} cơ sở`) +
+    `</div>` +
+    `<div class="detail-footer"><button class="small-btn" data-act="full" aria-haspopup="dialog" aria-controls="point-record">Xem hồ sơ đầy đủ ↗</button><p class="prio-note">${p.co_cap_trung_can_ra_soat ? '<strong>Có cặp trùng cần rà soát.</strong> ' : ''}Điểm ưu tiên minh họa, không thay thế đánh giá chuyên môn.</p></div>`
+  );
+}
+function selectPoint(p, fly = true) {
+  selected = p;
+  if (fly) flyTo(p);
+  $('details').classList.add('open');
+  document.body.classList.add('detail-open');
+  if (p.ma_vi_tri && location.hash !== '#' + encodeURIComponent(p.ma_vi_tri))
+    history.replaceState(null, '', '#' + encodeURIComponent(p.ma_vi_tri));
+  $('detail-content').innerHTML = pointOverview(p);
   updateList();
 }
 $('point-list').addEventListener('click', (e) => {
@@ -600,6 +641,17 @@ $('detail-content').addEventListener('click', (e) => {
     copyText(`${(+selected.lat_wgs84).toFixed(6)}, ${(+selected.lon_wgs84).toFixed(6)}`, b);
   else if (act === 'share') copyText(location.href, b);
   else if (act === 'print') printPoint(selected);
+  else if (act === 'full') {
+    $('record-content').innerHTML = fullDetailBlock(selected);
+    $('point-record').showModal();
+  }
+});
+$('close-record').addEventListener('click', () => $('point-record').close());
+$('print-record').addEventListener('click', () => {
+  if (selected) printPoint(selected);
+});
+$('point-record').addEventListener('close', () => {
+  $('record-content').innerHTML = '';
 });
 const MIN_ZOOM = 0.6,
   MAX_ZOOM = 16;
@@ -1882,9 +1934,8 @@ function printPoint(p) {
   sheet.innerHTML =
     `<header><div><small>PHIẾU THÔNG TIN ĐIỂM TRƯỢT LỞ · PHƯỜNG YÊN BÁI</small><h1>${escapeHTML(label(p))}</h1></div><div class="ps-meta">In lúc ${escapeHTML(now)}<br>${escapeHTML(location.href)}</div></header>` +
     (img ? `<img src="${img}" alt="Ảnh chụp bản đồ quanh điểm">` : '') +
-    `<div class="ps-body">${$('detail-content').innerHTML}</div>` +
+    `<div class="ps-body">${fullDetailBlock(p)}</div>` +
     `<footer>Dữ liệu tham khảo, cần kiểm chứng tại thực địa. Điểm ưu tiên là chỉ số tự tính, không phải cấp cảnh báo chính thức.</footer>`;
-  sheet.querySelector('.detail-actions')?.remove();
   document.body.classList.add('printing');
   const done = () => {
     document.body.classList.remove('printing');

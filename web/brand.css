@@ -751,3 +751,230 @@
     margin-top: 2px;
   }
 }
+
+/* One overview card, with the complete survey record available in a dialog. */
+@media screen {
+  .details {
+    padding: 12px;
+  }
+  .details .detail-top {
+    padding-bottom: 8px;
+    font-size: 8px;
+    letter-spacing: 0.04em;
+  }
+  .details .detail-top button {
+    width: 24px;
+    height: 24px;
+  }
+  .details .detail-kicker {
+    margin-top: 8px;
+    line-height: 1.4;
+    font-size: 8px;
+  }
+  .details h3 {
+    margin: 4px 0 8px;
+    font-size: 22px;
+    line-height: 1.25;
+  }
+  .details .detail-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .details .detail-actions button,
+  .details .detail-actions a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 24px;
+    padding: 4px;
+    font-size: 9px;
+    text-align: center;
+  }
+  .details .prio {
+    padding: 8px;
+    margin-bottom: 6px;
+  }
+  .details .prio-head {
+    gap: 10px;
+  }
+  .details .prio-score {
+    width: 44px;
+    height: 44px;
+    border-width: 2px;
+    box-shadow: none;
+  }
+  .details .prio-score strong {
+    font-size: 20px;
+  }
+  .details .prio-head b {
+    font-size: 11px;
+  }
+  .details .prio-head small {
+    margin-top: 3px;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+  .details .prio-factors-compact {
+    margin-top: 6px;
+    gap: 0;
+  }
+  .details .prio-factors-compact li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
+    gap: 5px;
+    min-height: 22px;
+    padding-block: 3px;
+    border-bottom: 1px solid #e6e1d2;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+  .details .prio-factors-compact li:last-child {
+    border-bottom: 0;
+  }
+  .details .prio-factors-compact li > small {
+    margin: 0;
+    font-size: 9px;
+    text-align: right;
+    color: #445b3d;
+  }
+  .details .prio-factors-compact b {
+    font-size: 8px;
+    font-weight: 500;
+    color: #8a7446;
+  }
+  .details .detail-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .details .detail-meta .detail-row {
+    min-width: 0;
+    padding: 5px 0;
+  }
+  .detail-meta .detail-row-wide,
+  .record-fields .detail-row-wide {
+    grid-column: 1 / -1;
+  }
+  .details .detail-meta .detail-row span {
+    margin-bottom: 2px;
+    font-size: 8px;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+  }
+  .details .detail-meta .detail-row strong {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .details .detail-footer {
+    margin-top: 6px;
+  }
+  .details .detail-footer .small-btn {
+    width: 100%;
+    height: 30px;
+    font-size: 10px;
+    color: #fdf9e8;
+    border-color: var(--forest);
+    background: var(--forest);
+  }
+  .details .detail-footer .prio-note {
+    margin: 6px 0 0;
+    font-size: 8px;
+    line-height: 1.4;
+  }
+  .details .detail-footer .prio-note strong {
+    color: #9d4f28;
+  }
+  .record-dialog {
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100dvh - 40px);
+    padding: 0;
+    border: 1px solid #cbd2bc;
+    border-radius: 0;
+    color: #293f31;
+    background: var(--panel);
+    box-shadow: 0 16px 60px #183e3033;
+  }
+  .record-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .record-dialog::backdrop {
+    background: #143a2e66;
+  }
+  .record-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #f4f2e7;
+  }
+  .record-top h2 {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #close-record {
+    width: 30px;
+    height: 30px;
+    border: 1px solid #ccd4bc;
+    border-radius: 0;
+    color: var(--forest);
+    background: #e9efdf;
+    font-size: 20px;
+  }
+  .record-body {
+    min-height: 0;
+    overflow: auto;
+    padding: 0 16px 16px;
+    overscroll-behavior: contain;
+  }
+  .record-body h3 {
+    margin: 8px 0 16px;
+    font:
+      600 24px/1.3 'Lora',
+      Georgia,
+      serif;
+  }
+  .record-body .record-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+}
+
+@media screen and (min-width: 1001px) and (max-height: 800px) {
+  .details .detail-top {
+    padding-bottom: 6px;
+  }
+  .details h3 {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  .details .prio-factors-compact li {
+    min-height: 20px;
+    padding-block: 2px;
+  }
+  .details .detail-meta .detail-row {
+    padding-block: 4px;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .record-top {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .record-top h2 {
+    font-size: 11px;
+  }
+  .record-body .record-fields {
+    grid-template-columns: 1fr;
+  }
+}
