@@ -660,3 +660,94 @@
     border-radius: 0;
   }
 }
+
+/* Keep all layer switches together with readable spacing in one card. */
+@media screen {
+  .layer-controls > .panel-head {
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .layer-controls .panel-body {
+    gap: 5px;
+    padding: 0 14px 12px;
+  }
+  .layer-controls .group-label {
+    padding-top: 8px;
+    margin-top: 2px;
+    font-size: 9px;
+  }
+  .layer-controls .group-label:first-child {
+    padding-top: 0;
+    margin-top: 0;
+  }
+  .layer-controls .seg {
+    padding: 3px;
+    gap: 2px;
+  }
+  .layer-controls .seg button {
+    height: 30px;
+    font-size: 11px;
+  }
+  .layer-controls label {
+    min-height: 24px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .layer-controls label em {
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+  .layer-controls small {
+    font-size: 9px;
+    line-height: 1.4;
+  }
+  .layer-controls #imagery-status {
+    padding-block: 3px;
+  }
+  .layer-controls #detail-status {
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+    margin-top: 3px;
+  }
+}
+
+@media screen and (min-width: 1001px) {
+  .layer-controls {
+    left: 16px;
+    width: calc(var(--left) - 24px);
+    max-height: calc(100% - 130px);
+  }
+}
+
+@media screen and (min-width: 1001px) and (max-height: 800px) {
+  .layer-controls > .panel-head {
+    padding-block: 10px;
+  }
+  .layer-controls .panel-body {
+    gap: 3px;
+    padding-bottom: 10px;
+  }
+  .layer-controls .group-label {
+    padding-top: 6px;
+    margin-top: 0;
+    line-height: 14px;
+  }
+  .layer-controls .group-label .ui-icon {
+    width: 14px;
+    height: 14px;
+  }
+  .layer-controls .seg button {
+    height: 28px;
+  }
+  .layer-controls label {
+    min-height: 22px;
+  }
+  .layer-controls small {
+    font-size: 8.5px;
+    line-height: 1.35;
+  }
+  .layer-controls #detail-status {
+    padding-top: 4px;
+    margin-top: 2px;
+  }
+}
