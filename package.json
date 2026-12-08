@@ -1,0 +1,22 @@
+{
+  "name": "yen-bai-3d-map",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static 3D terrain and landslide inspection map for Yen Bai",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "test": "node scripts/check_building_mesh.cjs",
+    "check": "npm run format:check && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2"
+  }
+}

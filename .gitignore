@@ -224,3 +224,11 @@ __marimo__/
 
 # Dữ liệu gốc được giữ cục bộ, không đưa lên Git.
 /data/
+
+# Frontend development tools and local agent settings
+node_modules/
+.agents/
+.codex/
+.aws/
+.env.*
+!.env.example

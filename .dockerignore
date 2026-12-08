@@ -5,3 +5,8 @@
 data
 scripts
 *.md
+node_modules
+.venv
+.ruff_cache
+__pycache__
+.github
